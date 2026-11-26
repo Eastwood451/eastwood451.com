@@ -968,6 +968,21 @@ function drawFormulaGraph(formulaId) {
     }
 }
 
+// Show the indefinite integral below the original function in antiderivative drills.
+function getFormulaQuestionDisplay(q) {
+    if (q.label !== "FIND STAMFUNKTIONEN") return q.display;
+
+    let integrand = q.display.replace(/^f\(x\)\s*=\s*/, '');
+    // The constant-function annotation is not part of the integrand.
+    if (q.formulaId === "const") {
+        integrand = integrand.replace(/\\quad\s*\(\\text\{konstant\}\)$/, '');
+    }
+    if (q.formulaId === "lin") {
+        integrand = String.raw`\left(${integrand}\right)`;
+    }
+    return String.raw`\begin{gathered}${q.display}\\[4pt]\int ${integrand}\,dx = \mathord{?}\end{gathered}`;
+}
+
 function loadFormulaQuestion() {
     const enabledPool = getEnabledFormulaQuestions();
     const activePool = enabledPool.filter(q => formulaState.sessionPerf[getQuestionKey(q)].streak < 3);
@@ -1012,7 +1027,7 @@ function loadFormulaQuestion() {
 
     // Set problem card
     problemLabel.textContent = renderQ.label;
-    problemIntegral.innerHTML = `$$${renderQ.display}$$`;
+    problemIntegral.innerHTML = `$${getFormulaQuestionDisplay(renderQ)}$`;
     typeset(problemIntegral);
 
     // Draw function graph
