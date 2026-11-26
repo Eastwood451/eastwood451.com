@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07090d"><title>Calculus-undersøger | Eastwood451</title><script src="/auth.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#101924;--line:#314255;--text:#f5f8fc;--muted:#a8b6c6;--blue:#1eb7ff;--green:#57dfae}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163044,var(--bg) 60%);color:var(--text);font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:920px;margin:auto;padding:64px 16px 40px}header{margin-bottom:20px}h1{font-size:clamp(28px,6vw,48px);line-height:1.1;margin:8px 0}h2{font-size:20px}h3{font-size:14px;color:var(--muted);margin:0 0 8px}p{color:var(--muted);margin:8px 0}section,article{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}label{display:block;color:var(--muted);font-weight:600;margin-bottom:6px}select,input,button{font:inherit;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);background:#0b1420;min-height:48px}select{width:100%}input{width:100%}button{cursor:pointer;font-weight:700}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ff8c1a;outline-offset:3px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.actions button{font-size:clamp(15px,4vw,20px);color:#06151a;background:var(--blue)}#integrate{background:var(--green)}.minor{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.formula{overflow-x:auto;padding:14px 6px;min-height:66px}.formula math{font-size:clamp(22px,5.5vw,34px);min-width:max-content}#current{min-height:112px;display:grid;align-items:center}#current math{font-size:clamp(30px,7vw,50px)}.small{font-size:14px}#domain:empty,#limit:empty{display:none}[hidden]{display:none!important}.count{color:var(--green);font-size:14px}#exponent-wrap{margin-top:12px}
+</style></head><body><main><header><p>MATEMATISK LABORATORIUM</p><h1>Calculus-undersøger</h1><p>Vælg en funktion. Differentier eller integrer, og byg videre på resultatet så mange trin, du ønsker inden for 60 operationer.</p></header>
+<section><label for="preset">Vælg udgangsfunktion</label><select id="preset"></select><div id="exponent-wrap" hidden><label for="exponent">Heltalseksponent n (−20 til 20)</label><input id="exponent" type="number" min="-20" max="20" step="1" value="2"></div><p id="domain" class="small"></p></section>
+<section><div class="count" id="count"></div><div class="formula" id="current" aria-live="polite"></div><div class="actions"><button id="diff">d/dx · Differentier</button><button id="integrate">∫ · Integrer</button></div><div class="minor"><button id="undo">↶ Fortryd</button><button id="reset">Nulstil</button></div><p id="limit" role="status"></p><p class="small">Ved hver integration vises + C. Til næste operation vælges C = 0. En tabt konstant kan ikke genskabes ved integration alene.</p><p id="formal" class="small" hidden>Når en elementær form ikke beregnes, vises en eksakt integralrepræsentation med nedre grænse 0 (på intervallet omkring 0). Den kan differentieres eller integreres videre.</p></section>
+<h2>Udregning trin for trin</h2><div id="history"></div></main><script>
+function engine(){
+const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a||1n};
+function coef(n=1n,d=1n,f={}){n=BigInt(n);d=BigInt(d);if(!d)throw Error('division by zero');if(d<0n){n=-n;d=-d}const g=gcd(n,d);return {n:n/g,d:d/g,f:Object.fromEntries(Object.entries(f).filter(([,v])=>v).sort(([a],[b])=>a.localeCompare(b)))}}
+const mul=(a,b)=>{let f={...a.f};for(const k in b.f)f[k]=(f[k]||0)+b.f[k];return coef(a.n*b.n,a.d*b.d,f)};
+const rat=(n,d=1)=>coef(n,d), sym=(k,p=1)=>coef(1,1,{[k]:p});
+const term=(kind,props={},c=coef())=>({kind,...props,c});
+const power=(n,c=coef(),variable='',log=false)=>term('power',{n,variable,log},c);
+const exp=(base,rate,c=coef())=>term('exp',{base,rate},c);
+const trig=(kind,rate,c=coef(),n=1)=>term(kind,{rate,n},c);
+const scale=(t,c)=>({...t,c:mul(t.c,c)});
+const rate=(t,p)=>t.rate==='1'?coef():sym(t.rate,p);
+const factor=(t,p)=>t.variable?sym(t.variable+(t.n===0?'':t.n>0?'+'+t.n:String(t.n)),p):p===1?rat(t.n):rat(1,t.n);
+const signature=t=>JSON.stringify({...t,c:null},(_,v)=>typeof v==='bigint'?String(v):v);
+function clean(ts){let map=new Map();for(let t of ts){if(!t.c.n)continue;let key=signature(t)+JSON.stringify(t.c.f);let old=map.get(key);if(old){let a=old.c,b=t.c;t={...t,c:coef(a.n*b.d+b.n*a.d,a.d*b.d,a.f)}}map.set(key,t)}return [...map.values()].filter(t=>t.c.n)}
+function deriv(t){let {kind,n,rate:r,c,variable,log}=t;
+if(kind==='power'){let out=[];if(variable||n!==0)out.push(power(n-1,mul(c,factor(t,1)),variable,log));if(log)out.push(power(n-1,c,variable));return out}
+if(kind==='exp')return [scale(t,rate(t,1))];
+if(kind==='sin')return [trig('cos',r,mul(c,rate(t,1)))];
+if(kind==='cos')return [trig('sin',r,mul(mul(c,rate(t,1)),rat(-1)))];
+if(kind==='tan')return [n===1?power(0,mul(c,rate(t,1))):trig('tan',r,mul(mul(c,rate(t,1)),rat(n)),n-1),trig('tan',r,mul(mul(c,rate(t,1)),rat(n)),n+1)];
+if(kind==='logcos')return [trig('tan',r,mul(mul(c,rate(t,1)),rat(-1)))];
+if(kind==='int')return t.inner.map(v=>scale(v,c));
+throw Error('unknown derivative')}
+function integ(t){let {kind,n,rate:r,c,variable,log}=t;
+if(kind==='power'){let k=n+1;if(!variable&&k===0){if(log)return [term('int',{inner:[{...t,c:coef()}]},c)];return [power(0,c,'',true)]}let f=factor({...t,n:k},-1);if(log)return [power(k,mul(c,f),variable,true),power(k,mul(mul(mul(c,f),f),rat(-1)),variable)];return [power(k,mul(c,f),variable)]}
+if(kind==='exp')return [scale(t,rate(t,-1))];
+if(kind==='sin')return [trig('cos',r,mul(mul(c,rate(t,-1)),rat(-1)))];
+if(kind==='cos')return [trig('sin',r,mul(c,rate(t,-1)))];
+if(kind==='tan'){if(n===1)return [trig('logcos',r,mul(mul(c,rate(t,-1)),rat(-1)))];let prev=n===2?power(0,mul(c,rat(-1))):trig('tan',r,mul(c,rat(-1)),n-2);return [trig('tan',r,mul(mul(c,rate(t,-1)),rat(1,n-1)),n-1),...integ(prev)]}
+return [term('int',{inner:[{...t,c:coef()}]},c)]}
+const apply=(ts,d)=>clean(ts.flatMap(d===1?deriv:integ));
+const presets=[
+['zero','0',()=>[]],['const','a (konstant)',()=>[power(0,sym('a'))]],['x','x',()=>[power(1)]],['xq','x^q',()=>[power(0,coef(),'q')]],['invx','1/x',()=>[power(-1)]],['ex','e^x',()=>[exp('e','1')]],['ebx','e^(bx)',()=>[exp('e','b')]],['ax','a^x',()=>[exp('a','ln(a)')]],['lin','ax + b',()=>[power(1,sym('a')),power(0,sym('b'))]],['b_ax','b · a^x',()=>[exp('a','ln(a)',sym('b'))]],['b_xa','b · x^a',()=>[power(0,sym('b'),'a')]],['lnx','ln(x)',()=>[power(0,coef(),'',true)]],['logx','log₁₀(x)',()=>[power(0,sym('ln(10)',-1),'',true)]],['sinx','sin(x)',()=>[trig('sin','1')]],['cosx','cos(x)',()=>[trig('cos','1')]],['tanx','tan(x)',()=>[trig('tan','1')]],['sincx','sin(cx)',()=>[trig('sin','c')]],['coscx','cos(cx)',()=>[trig('cos','c')]],['tancx','tan(cx)',()=>[trig('tan','c')]],['numeric','x^n (vælg heltal)',n=>[power(n)]]
+];
+return {coef,apply,presets};
+}
+function renderer(){
+const mi=x=>'<mi>'+x+'</mi>',mn=x=>'<mn>'+x+'</mn>',mo=x=>'<mo>'+x+'</mo>',row=(...x)=>'<mrow>'+x.join('')+'</mrow>',sup=(x,y)=>'<msup>'+x+y+'</msup>',frac=(x,y)=>'<mfrac>'+x+y+'</mfrac>',par=x=>row(mo('('),x,mo(')')),abs=x=>row(mo('|'),x,mo('|')),fn=(f,x)=>row(mi(f),par(x)),int=(x,v)=>row('<mo largeop="true">∫</mo>',par(x),mi('d'),mi(v));
+function factor(k){if(k==='ln(a)')return fn('ln',mi('a'));if(k==='ln(10)')return fn('ln',mn(10));let m=k.match(/^([aq])([+-])(\d+)$/);return m?par(row(mi(m[1]),mo(m[2]==='-'?'−':'+'),mn(m[3]))):mi(k)}
+function term(t,v,depth){let {kind,n,variable,log,c,rate:r,base}=t;const x=mi(v);let top=[],bot=[],body='';
+const pow=(s,k)=>k===1?s:sup(s,mn(k));
+let a=c.n<0n?-c.n:c.n;if(a!==1n)top.push(mn(a));if(c.d!==1n)bot.push(mn(c.d));for(let [k,p] of Object.entries(c.f)){(p>0?top:bot).push(pow(factor(k),Math.abs(p)))}
+const arg=r==='1'?x:row(mi(r),x);
+if(kind==='power'){if(variable){let e=n===0?mi(variable):row(mi(variable),mo(n>0?'+':'−'),mn(Math.abs(n)));body=sup(x,e)}else if(n>0)body=pow(x,n);else if(n<0)bot.push(pow(x,-n));if(log)body=row(body,mi('ln'),abs(x))}
+if(kind==='exp')body=sup(mi(base),r==='b'?row(mi('b'),x):x);
+if(['sin','cos','tan'].includes(kind))body=row(pow(mi(kind),n),par(arg));
+if(kind==='logcos')body=row(mi('ln'),abs(fn('cos',arg)));
+if(kind==='int'){let w='t'+(depth?depth+1:'');let wm=depth?'<msub>'+mi('t')+mn(depth+1)+'</msub>':mi('t'); // variable names rendered as a single identifier in nested integrands
+body=row('<msubsup><mo largeop="true">∫</mo><mn>0</mn>'+x+'</msubsup>',par(expr(t.inner,w,depth+1)),mi('d'),mi(w))}
+if(body)top.push(body);
+if(!top.length)top.push(mn(1));
+return bot.length?frac(row(...top),row(...bot)):row(...top)}
+function expr(ts,v='x',depth=0){if(!ts.length)return mn(0);let out=[];ts.forEach((t,i)=>{if(t.c.n<0n)out.push(mo('−'));else if(i)out.push(mo('+'));out.push(term(t,v,depth))});return row(...out)}
+const math=x=>'<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">'+x+'</math>';
+const current=ts=>math(row(fn('f',mi('x')),mo('='),expr(ts)));
+const equation=(from,to,d)=>math(row(d===1?row(frac(mi('d'),row(mi('d'),mi('x'))),par(expr(from))):int(expr(from),'x'),mo('='),expr(to),...(d===-1?[mo('+'),mi('C')]:[])));
+return {current,equation};
+}
+function ui(){
+const E=engine(), R=renderer(), $=id=>document.getElementById(id);
+let history=[], current=[];
+const select=$('preset'), exponent=$('exponent');
+for(const [id,label] of E.presets){let opt=document.createElement('option');opt.value=id;opt.textContent=label;select.append(opt)}
+select.value='ebx';
+const formal=t=>t.kind==='int';
+function render(){
+$('current').innerHTML=R.current(current);$('count').textContent=history.length+' operationer';
+$('history').replaceChildren();history.forEach((s,i)=>{let card=document.createElement('article');let h=document.createElement('h3');h.textContent=(i+1)+'. '+(s.d===1?'Differentier':'Integrer');let m=document.createElement('div');m.className='formula';m.innerHTML=R.equation(s.from,s.to,s.d);card.append(h,m);$('history').append(card)});
+$('undo').disabled=!history.length;
+$('formal').hidden=!current.some(formal)&&!history.some(s=>s.to.some(formal));
+}
+function reset(){let p=E.presets.find(p=>p[0]===select.value);let n=Math.max(-20,Math.min(20,Math.trunc(Number(exponent.value)||0)));exponent.value=n;$('exponent-wrap').hidden=p[0]!=='numeric';history=[];current=p[2](n);$('domain').textContent=({xq:'Symbolsk q antages ikke at være et heltal. Vælg x^n for heltalseksponenter.',b_xa:'Symbolsk a antages ikke at være et heltal. x > 0.',ebx:'b ≠ 0.',ax:'a > 0, a ≠ 1.',b_ax:'a > 0, a ≠ 1.',lnx:'x > 0.',logx:'x > 0.',invx:'x ≠ 0; regnes på et interval uden 0.',sincx:'c ≠ 0.',coscx:'c ≠ 0.',tanx:'Betragt intervallet −π/2 < x < π/2.',tancx:'c ≠ 0; betragt intervallet omkring 0 med |cx| < π/2.'})[p[0]]||'';render()}
+function act(d){if(history.length>=60){$('limit').textContent='60 operationer nået. Fortryd eller nulstil for at fortsætte.';return}let next=E.apply(current,d);history.push({from:current,to:next,d});current=next;render()}
+$('diff').onclick=()=>act(1);$('integrate').onclick=()=>act(-1);$('reset').onclick=()=>{$('limit').textContent='';reset()};$('undo').onclick=()=>{if(history.length){current=history.pop().from;$('limit').textContent='';render()}};select.onchange=()=>{$('limit').textContent='';reset()};exponent.onchange=reset;reset();
+}
+ui();
+</script><script src="/eastwood-home-link.js"></script></body></html>
