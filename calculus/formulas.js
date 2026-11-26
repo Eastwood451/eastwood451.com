@@ -1027,7 +1027,7 @@ function loadFormulaQuestion() {
 
     // Set problem card
     problemLabel.textContent = renderQ.label;
-    problemIntegral.innerHTML = `$${getFormulaQuestionDisplay(renderQ)}$`;
+    problemIntegral.innerHTML = `$$${getFormulaQuestionDisplay(renderQ)}$$`;
     typeset(problemIntegral);
 
     // Draw function graph
