@@ -717,6 +717,67 @@ body {
     }
 }
 
+/* Phone: use almost the full width, with only a slim side margin.
+   The Eastwood home control stays available as a compact overlay
+   above the quiz chrome so it does not reserve a side column. */
+@media (max-width: 600px) {
+    #top-bar,
+    #app {
+        max-width: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    #top-bar {
+        padding-top: 46px;
+        padding-bottom: 8px;
+        gap: 10px;
+    }
+
+    #app {
+        padding-top: 8px;
+        padding-bottom: 32px;
+    }
+
+    #menu-screen {
+        max-width: 100%;
+        padding: 56px 10px 30px;
+    }
+
+    #problem-card {
+        padding: 20px 10px 14px;
+        margin-bottom: 18px;
+    }
+
+    #choices-grid {
+        gap: 10px;
+    }
+
+    .choice-btn {
+        padding: 16px 10px;
+        min-height: 60px;
+    }
+
+    body #eastwood-home-link {
+        top: 8px;
+        left: 8px;
+        width: 32px;
+        height: 32px;
+        padding: 6px;
+        gap: 0;
+        justify-content: center;
+    }
+
+    body #eastwood-home-link span {
+        display: none;
+    }
+
+    body #eastwood-home-link svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+
 /* ===== MENU SCREEN ===== */
 #menu-screen {
     width: 100%;
@@ -1080,7 +1141,7 @@ input:checked + .slider:before {
 
 @media (max-width: 480px) {
     #menu-screen {
-        padding: 40px 16px 30px;
+        padding: 56px 10px 30px;
     }
 
     #menu-title {
@@ -1201,7 +1262,9 @@ input:checked + .slider:before {
     background: rgba(15, 25, 29, 0.6);
     border-radius: var(--radius-sm);
     border: 1.5px solid var(--bg-elevated);
+    width: 100%;
     max-width: 100%;
+    height: auto;
     display: block;
     box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
 }

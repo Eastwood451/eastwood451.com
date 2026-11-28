@@ -743,31 +743,47 @@ function updateFormulaStats() {
 }
 
 // ===== DYNAMIC GRAPH PLOTTING FOR FORMULA QUESTIONS =====
-function drawFormulaGraph(formulaId) {
-    const container = document.getElementById('problem-graph');
-    if (!container) return;
+function getFormulaGraphConstants(constantMap) {
+    const has = (key) => constantMap != null && constantMap[key] != null && constantMap[key] !== '';
+    const numeric = has('a') || has('b') || has('c') || has('q');
+    return {
+        numeric,
+        hasA: has('a'),
+        hasB: has('b'),
+        hasC: has('c'),
+        hasQ: has('q'),
+        a: has('a') ? Number(constantMap.a) : 2,
+        b: has('b') ? Number(constantMap.b) : 2,
+        c: has('c') ? Number(constantMap.c) : 2,
+        q: has('q') ? Number(constantMap.q) : 2
+    };
+}
 
-    container.innerHTML = '';
-    container.classList.remove('hidden');
+function formatPlainGraphLabel(symLabel, numLabel, numeric) {
+    return numeric ? numLabel : symLabel;
+}
 
-    const canvas = document.createElement('canvas');
-    canvas.width = 300;
-    canvas.height = 160;
-    container.appendChild(canvas);
+function getFormulaGraphModel(formulaId, consts) {
+    const { a, b, c, q, numeric } = consts;
+    const L = (sym, num) => formatPlainGraphLabel(sym, num, numeric);
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = canvas.width;
-    const H = canvas.height;
-
-    let xMin = -4;
-    let xMax = 4;
-    let yMin = -4;
-    let yMax = 4;
+    // Keep exponential / power curves inside a readable window.
+    const xEndForExp = (growth) => {
+        const g = Math.abs(growth);
+        if (!isFinite(g) || g < 1e-6) return 4;
+        return Math.max(0.6, Math.min(4, Math.log(14) / g));
+    };
+    const xEndForPow = (base, coef) => {
+        const safeBase = Math.abs(Number(base));
+        if (!isFinite(safeBase) || safeBase <= 1.0001) return 3;
+        const cap = 14 / Math.max(Math.abs(coef) || 1, 1);
+        return Math.max(0.6, Math.min(4, Math.log(cap) / Math.log(safeBase)));
+    };
 
     let label = '';
     let branches = [];
+    let xMin = -4;
+    let xMax = 4;
 
     switch (formulaId) {
         case 'zero':
@@ -775,16 +791,18 @@ function drawFormulaGraph(formulaId) {
             branches.push({ f: x => 0, xStart: -4, xEnd: 4 });
             break;
         case 'const':
-            label = 'f(x) = 2';
-            branches.push({ f: x => 2, xStart: -4, xEnd: 4 });
+            label = L('f(x) = a', `f(x) = ${a}`);
+            branches.push({ f: x => a, xStart: -4, xEnd: 4 });
             break;
         case 'x':
             label = 'f(x) = x';
             branches.push({ f: x => x, xStart: -4, xEnd: 4 });
             break;
         case 'xq':
-            label = 'f(x) = x^2';
-            branches.push({ f: x => x * x, xStart: -2.2, xEnd: 2.2 });
+            // q is not substituted in number mode today unless a map provides it.
+            label = consts.hasQ ? L('f(x) = x^q', `f(x) = x^${q}`) : 'f(x) = x^q';
+            branches.push({ f: x => Math.pow(x, q), xStart: q % 1 === 0 ? -2.2 : 0.05, xEnd: 2.2 });
+            if (q % 1 !== 0) xMin = 0;
             break;
         case 'invx':
             label = 'f(x) = 1/x';
@@ -793,35 +811,42 @@ function drawFormulaGraph(formulaId) {
             break;
         case 'ex':
             label = 'f(x) = e^x';
-            branches.push({ f: x => Math.exp(x), xStart: -4, xEnd: 1.35 });
+            branches.push({ f: x => Math.exp(x), xStart: -4, xEnd: xEndForExp(1) });
             break;
         case 'ebx':
-            label = 'f(x) = e^{2x}';
-            branches.push({ f: x => Math.exp(2 * x), xStart: -4, xEnd: 0.68 });
+            label = L('f(x) = e^{b·x}', `f(x) = e^{${b}x}`);
+            branches.push({ f: x => Math.exp(b * x), xStart: -4, xEnd: xEndForExp(b) });
             break;
         case 'ax':
-            label = 'f(x) = 2^x';
-            branches.push({ f: x => Math.pow(2, x), xStart: -4, xEnd: 2 });
+            label = L('f(x) = a^x', `f(x) = ${a}^x`);
+            branches.push({ f: x => Math.pow(a, x), xStart: -4, xEnd: xEndForPow(a, 1) });
             break;
         case 'lin':
-            label = 'f(x) = 2x + 1';
-            branches.push({ f: x => 2 * x + 1, xStart: -2.5, xEnd: 1.5 });
+            label = L('f(x) = a·x + b', `f(x) = ${a}x + ${b}`);
+            branches.push({ f: x => a * x + b, xStart: -4, xEnd: 4 });
             break;
         case 'b_ax':
-            label = 'f(x) = 2 * 2^x';
-            branches.push({ f: x => 2 * Math.pow(2, x), xStart: -4, xEnd: 1 });
+            label = L('f(x) = b·a^x', `f(x) = ${b}·${a}^x`);
+            branches.push({ f: x => b * Math.pow(a, x), xStart: -4, xEnd: xEndForPow(a, b) });
             break;
         case 'b_xa':
-            label = 'f(x) = 2x^2';
-            branches.push({ f: x => 2 * x * x, xStart: -1.5, xEnd: 1.5 });
+            label = L('f(x) = b·x^a', `f(x) = ${b}x^{${a}}`);
+            {
+                const integerPow = Number.isInteger(a);
+                const start = integerPow ? -1.8 : 0.05;
+                if (!integerPow) xMin = 0;
+                branches.push({ f: x => b * Math.pow(x, a), xStart: start, xEnd: 1.8 });
+            }
             break;
         case 'lnx':
             label = 'f(x) = ln(x)';
             branches.push({ f: x => Math.log(x), xStart: 0.05, xEnd: 4 });
+            xMin = 0;
             break;
         case 'logx':
             label = 'f(x) = log(x)';
             branches.push({ f: x => Math.log10(x), xStart: 0.05, xEnd: 4 });
+            xMin = 0;
             break;
         case 'sinx':
             label = 'f(x) = sin(x)';
@@ -838,133 +863,265 @@ function drawFormulaGraph(formulaId) {
             branches.push({ f: x => Math.tan(x), xStart: 1.75, xEnd: 4 });
             break;
         case 'sincx':
-            label = 'f(x) = sin(2x)';
-            branches.push({ f: x => Math.sin(2 * x), xStart: -4, xEnd: 4 });
+            label = L('f(x) = sin(c·x)', `f(x) = sin(${c}x)`);
+            branches.push({ f: x => Math.sin(c * x), xStart: -4, xEnd: 4 });
             break;
         case 'coscx':
-            label = 'f(x) = cos(2x)';
-            branches.push({ f: x => Math.cos(2 * x), xStart: -4, xEnd: 4 });
+            label = L('f(x) = cos(c·x)', `f(x) = cos(${c}x)`);
+            branches.push({ f: x => Math.cos(c * x), xStart: -4, xEnd: 4 });
             break;
         case 'tancx':
-            label = 'f(x) = tan(2x)';
-            branches.push({ f: x => Math.tan(2 * x), xStart: -4, xEnd: -2.5 });
-            branches.push({ f: x => Math.tan(2 * x), xStart: -2.2, xEnd: -0.95 });
-            branches.push({ f: x => Math.tan(2 * x), xStart: -0.7, xEnd: 0.7 });
-            branches.push({ f: x => Math.tan(2 * x), xStart: 0.95, xEnd: 2.25 });
-            branches.push({ f: x => Math.tan(2 * x), xStart: 2.5, xEnd: 4 });
+            label = L('f(x) = tan(c·x)', `f(x) = tan(${c}x)`);
+            {
+                const coef = c || 2;
+                const asymptotes = [];
+                for (let n = -20; n <= 20; n++) {
+                    asymptotes.push((n + 0.5) * Math.PI / coef);
+                }
+                for (let i = 0; i < asymptotes.length - 1; i++) {
+                    const left = Math.max(-4, asymptotes[i] + 0.12);
+                    const right = Math.min(4, asymptotes[i + 1] - 0.12);
+                    if (right > left) {
+                        branches.push({ f: x => Math.tan(coef * x), xStart: left, xEnd: right });
+                    }
+                }
+            }
             break;
         default:
             label = '';
             break;
     }
 
-    const toCanvasX = x => ((x - xMin) / (xMax - xMin)) * W;
-    const toCanvasY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+    return { label, branches, xMin, xMax, valueA: a, valueB: b, valueC: c, valueQ: q };
+}
 
-    ctx.clearRect(0, 0, W, H);
-
-    // Draw Grid
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.lineWidth = 1;
-    for (let x = xMin; x <= xMax; x++) {
-        ctx.beginPath();
-        ctx.moveTo(toCanvasX(x), 0);
-        ctx.lineTo(toCanvasX(x), H);
-        ctx.stroke();
+function niceGraphTicks(min, max, maxTicks) {
+    const span = max - min;
+    if (!isFinite(span) || span <= 0) return [0];
+    const target = maxTicks || 5;
+    const raw = span / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const residual = raw / mag;
+    let step;
+    if (residual >= 7.5) step = 10 * mag;
+    else if (residual >= 3.5) step = 5 * mag;
+    else if (residual >= 1.5) step = 2 * mag;
+    else step = mag;
+    const start = Math.ceil((min + step * 0.05) / step) * step;
+    const ticks = [];
+    for (let v = start; v < max - step * 0.05; v += step) {
+        ticks.push(Number(v.toFixed(8)));
     }
-    for (let y = yMin; y <= yMax; y++) {
-        ctx.beginPath();
-        ctx.moveTo(0, toCanvasY(y));
-        ctx.lineTo(W, toCanvasY(y));
-        ctx.stroke();
-    }
+    return ticks;
+}
 
-    // Axes
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, toCanvasY(0));
-    ctx.lineTo(W, toCanvasY(0));
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(toCanvasX(0), 0);
-    ctx.lineTo(toCanvasX(0), H);
-    ctx.stroke();
-
-    // Tick labels
-    ctx.fillStyle = '#9CAEB8';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-
-    [-2, 2].forEach(val => {
-        const cx = toCanvasX(val);
-        const cy = toCanvasY(0);
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - 3);
-        ctx.lineTo(cx, cy + 3);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.stroke();
-        ctx.fillText(val, cx, cy + 5);
-    });
-
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    [-2, 2].forEach(val => {
-        const cx = toCanvasX(0);
-        const cy = toCanvasY(val);
-        ctx.beginPath();
-        ctx.moveTo(cx - 3, cy);
-        ctx.lineTo(cx + 3, cy);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.stroke();
-        ctx.fillText(val, cx - 5, cy);
-    });
-
-    // Draw Function
-    ctx.strokeStyle = '#1CB0F6'; // Muted premium blue
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
+function computeFormulaGraphView(branches, xMin, xMax) {
+    let yMin = Infinity;
+    let yMax = -Infinity;
     branches.forEach(branch => {
-        ctx.beginPath();
-        let isFirst = true;
-        const pts = 120;
-        const xStep = (branch.xEnd - branch.xStart) / pts;
+        const pts = 160;
+        const step = (branch.xEnd - branch.xStart) / pts;
         for (let i = 0; i <= pts; i++) {
-            const x = branch.xStart + i * xStep;
+            const x = branch.xStart + i * step;
             const y = branch.f(x);
-            if (isNaN(y) || !isFinite(y) || y < yMin - 5 || y > yMax + 5) {
-                isFirst = true;
-                continue;
-            }
-            const cx = toCanvasX(x);
-            const cy = toCanvasY(y);
-            if (isFirst) {
-                ctx.moveTo(cx, cy);
-                isFirst = false;
-            } else {
-                ctx.lineTo(cx, cy);
+            if (Number.isFinite(y) && Math.abs(y) < 1e5) {
+                yMin = Math.min(yMin, y);
+                yMax = Math.max(yMax, y);
             }
         }
-        ctx.stroke();
     });
+    if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) {
+        return { xMin, xMax, yMin: -4, yMax: 4 };
+    }
+    // Always include the x-axis when it keeps the graph readable.
+    if (yMin > 0) yMin = 0;
+    if (yMax < 0) yMax = 0;
+    if (yMin === yMax) {
+        yMin -= 1;
+        yMax += 1;
+    }
+    const pad = Math.max(1, (yMax - yMin) * 0.18);
+    yMin -= pad;
+    yMax += pad;
+    if (yMax - yMin < 4) {
+        const mid = (yMin + yMax) / 2;
+        yMin = mid - 2;
+        yMax = mid + 2;
+    }
+    return { xMin, xMax, yMin, yMax };
+}
 
-    // Draw Label Badge
-    if (label) {
-        ctx.font = 'bold 10px sans-serif';
-        const labelW = ctx.measureText(label).width;
-        ctx.fillStyle = 'rgba(26, 46, 56, 0.85)';
-        ctx.fillRect(8, 8, labelW + 12, 18);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-        ctx.strokeRect(8, 8, labelW + 12, 18);
+function sizeFormulaGraphCanvas(container, canvas, ctx) {
+    const cssWidth = Math.max(200, Math.floor(container.clientWidth));
+    const cssHeight = Math.max(160, Math.round(cssWidth * 0.52));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = cssWidth + 'px';
+    canvas.style.height = cssHeight + 'px';
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { W: cssWidth, H: cssHeight };
+}
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'left';
+let formulaGraphResizeObserver = null;
+
+function drawFormulaGraph(formulaId, constantMap) {
+    const container = document.getElementById('problem-graph');
+    if (!container) return;
+
+    container.innerHTML = '';
+    container.classList.remove('hidden');
+
+    const canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const consts = getFormulaGraphConstants(constantMap);
+    const model = getFormulaGraphModel(formulaId, consts);
+
+    canvas.dataset.formulaId = formulaId || '';
+    canvas.dataset.label = model.label || '';
+    if (formulaId === 'const') canvas.dataset.constant = String(consts.a);
+
+    const render = () => {
+        const { W, H } = sizeFormulaGraphCanvas(container, canvas, ctx);
+        if (!model.branches.length) {
+            ctx.clearRect(0, 0, W, H);
+            return;
+        }
+
+        const view = computeFormulaGraphView(model.branches, model.xMin, model.xMax);
+        const { xMin, xMax, yMin, yMax } = view;
+        const toCanvasX = x => ((x - xMin) / (xMax - xMin)) * W;
+        const toCanvasY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        const xTicks = niceGraphTicks(xMin, xMax, 8);
+        const yTicks = niceGraphTicks(yMin, yMax, 6);
+        xTicks.forEach(x => {
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(x), 0);
+            ctx.lineTo(toCanvasX(x), H);
+            ctx.stroke();
+        });
+        yTicks.forEach(y => {
+            ctx.beginPath();
+            ctx.moveTo(0, toCanvasY(y));
+            ctx.lineTo(W, toCanvasY(y));
+            ctx.stroke();
+        });
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.5;
+        if (yMin <= 0 && yMax >= 0) {
+            ctx.beginPath();
+            ctx.moveTo(0, toCanvasY(0));
+            ctx.lineTo(W, toCanvasY(0));
+            ctx.stroke();
+        }
+        if (xMin <= 0 && xMax >= 0) {
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(0), 0);
+            ctx.lineTo(toCanvasX(0), H);
+            ctx.stroke();
+        }
+
+        const formatTick = val => {
+            if (Number.isInteger(val)) return String(val);
+            const abs = Math.abs(val);
+            if (abs >= 10) return String(Math.round(val));
+            return String(Number(val.toFixed(abs >= 1 ? 1 : 2)));
+        };
+
+        ctx.fillStyle = '#9CAEB8';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 1;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        xTicks.filter(v => Math.abs(v) > 1e-9).forEach(val => {
+            const cx = toCanvasX(val);
+            const cy = yMin <= 0 && yMax >= 0 ? toCanvasY(0) : H - 16;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 3);
+            ctx.lineTo(cx, cy + 3);
+            ctx.stroke();
+            ctx.fillText(formatTick(val), cx, cy + 5);
+        });
+
+        ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, 14, 17);
+        yTicks.filter(v => Math.abs(v) > 1e-9).forEach(val => {
+            const cx = xMin <= 0 && xMax >= 0 ? toCanvasX(0) : 24;
+            const cy = toCanvasY(val);
+            ctx.beginPath();
+            ctx.moveTo(cx - 3, cy);
+            ctx.lineTo(cx + 3, cy);
+            ctx.stroke();
+            const labelX = cx < 28 ? cx + 22 : cx - 5;
+            if (cx < 28) ctx.textAlign = 'left';
+            ctx.fillText(formatTick(val), labelX, cy);
+            ctx.textAlign = 'right';
+        });
+
+        ctx.strokeStyle = '#1CB0F6';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        model.branches.forEach(branch => {
+            ctx.beginPath();
+            let isFirst = true;
+            const pts = 160;
+            const xStep = (branch.xEnd - branch.xStart) / pts;
+            for (let i = 0; i <= pts; i++) {
+                const x = branch.xStart + i * xStep;
+                const y = branch.f(x);
+                if (isNaN(y) || !isFinite(y) || y < yMin - 8 || y > yMax + 8) {
+                    isFirst = true;
+                    continue;
+                }
+                const cx = toCanvasX(x);
+                const cy = toCanvasY(y);
+                if (isFirst) {
+                    ctx.moveTo(cx, cy);
+                    isFirst = false;
+                } else {
+                    ctx.lineTo(cx, cy);
+                }
+            }
+            ctx.stroke();
+        });
+
+        if (model.label) {
+            ctx.font = 'bold 12px sans-serif';
+            const labelW = ctx.measureText(model.label).width;
+            ctx.fillStyle = 'rgba(26, 46, 56, 0.85)';
+            ctx.fillRect(8, 8, labelW + 14, 20);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.strokeRect(8, 8, labelW + 14, 20);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(model.label, 15, 18);
+        }
+    };
+
+    render();
+
+    if (formulaGraphResizeObserver) {
+        formulaGraphResizeObserver.disconnect();
+        formulaGraphResizeObserver = null;
+    }
+    if (window.ResizeObserver) {
+        formulaGraphResizeObserver = new ResizeObserver(() => render());
+        formulaGraphResizeObserver.observe(container);
     }
 }
 
@@ -1030,8 +1187,11 @@ function loadFormulaQuestion() {
     problemIntegral.innerHTML = `$$${getFormulaQuestionDisplay(renderQ)}$$`;
     typeset(problemIntegral);
 
-    // Draw function graph
-    drawFormulaGraph(q.formulaId);
+    // Draw function graph so the plot and label match the shown function
+    drawFormulaGraph(
+        q.formulaId,
+        selectedFormulaConstantMode === 'numbers' ? formulaState.currentConstantMap : null
+    );
 
     // Set prompt
     stepPrompt.textContent = renderQ.prompt;
