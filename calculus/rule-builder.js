@@ -141,7 +141,18 @@ const RULE_BUILDER_PROBLEMS = [
     }
 ];
 
+function substitutionTerm(role, tex) {
+    return `\\class{sub-${role}}{${tex}}`;
+}
+
 function buildSubstitutionProblems() {
+    const formula = [
+        `\\int ${substitutionTerm("outer", `f(${substitutionTerm("u", "g(x)")})`)}\\,${substitutionTerm("du", "g'(x)\\,dx")}`,
+        `=\\int ${substitutionTerm("outer", "f(u)")}\\,${substitutionTerm("du", "du")}`,
+        `=${substitutionTerm("primitive", "F(u)+C")}`,
+        `=${substitutionTerm("result", "F(g(x))+C")}`
+    ];
+
     // Each inner function is paired with its derivative, and each outer function with its primitive.
     const innerFunctions = [
         ["x^2", "2x"],
@@ -169,33 +180,34 @@ function buildSubstitutionProblems() {
             const du = `${derivative}\\,dx`;
             const outer = f("u");
             const composed = f(inner);
-            const integrand = `${derivative} \\cdot ${composed}`;
+            const coloredComposite = substitutionTerm("outer", f(substitutionTerm("u", inner)));
+            const integrand = `${substitutionTerm("du", derivative)} \\cdot ${coloredComposite}`;
             const primitiveU = `${primitive("u")}+C`;
             const result = `${primitive(inner)}+C`;
             return {
                 label: "Integrer funktionen",
-                expression: `\\int ${integrand}\\,dx`,
+                expression: `\\int ${integrand}\\,${substitutionTerm("du", "dx")}`,
                 prompt: "Vælg reglen, og byg substitutionen.",
                 correctRule: "substitution",
                 rules: ["substitution", "chain", "product", "power"],
                 elements: {
                     title: "Identificer grundelementerne",
                     slots: [
-                        { id: "u", label: "u", correct: inner },
-                        { id: "du", label: "du", correct: du },
-                        { id: "fu", label: "f(u)", correct: outer }
+                        { id: "u", role: "u", label: "u", correct: inner },
+                        { id: "du", role: "du", label: "du", correct: du },
+                        { id: "fu", role: "outer", label: "f(u)", correct: outer }
                     ],
                     tiles: [inner, du, outer, derivative, composed]
                 },
                 skeleton: {
                     title: "Substitution",
-                    formula: "\\int f(g(x))g'(x)\\,dx = \\int f(u)\\,du",
+                    formula,
                     slots: [
-                        { id: "u", label: "u", correct: inner },
-                        { id: "du", label: "du", correct: du },
-                        { id: "outer", label: "f(u)", correct: outer },
-                        { id: "primitive", label: "$\\int f(u)\\,du$", correct: primitiveU },
-                        { id: "result", label: "RESULTAT (tilbage i x)", correct: result }
+                        { id: "u", role: "u", label: "u", correct: inner },
+                        { id: "du", role: "du", label: "du", correct: du },
+                        { id: "outer", role: "outer", label: "f(u)", correct: outer },
+                        { id: "primitive", role: "primitive", label: "$\\int f(u)\\,du$", correct: primitiveU },
+                        { id: "result", role: "result", label: "RESULTAT (tilbage i x)", correct: result }
                     ],
                     tiles: [inner, du, outer, primitiveU, result, `${primitive("x")}+C`]
                 },
@@ -393,7 +405,8 @@ function getSkeletonPartsEntries(problem) {
     return slots.map(slot => {
         const label = slot.label || '';
         const value = slot.correct || '';
-        return label && value ? `${label} = ${value}` : (label || value);
+        const entry = label && value ? `${label} = ${value}` : (label || value);
+        return slot.role ? substitutionTerm(slot.role, entry) : entry;
     }).filter(Boolean);
 }
 
@@ -451,7 +464,12 @@ function renderSkeletonStep() {
 
     const formula = document.createElement('div');
     formula.className = 'skeleton-formula';
-    formula.innerHTML = `$${skeleton.formula}$`;
+    const steps = Array.isArray(skeleton.formula) ? skeleton.formula : [skeleton.formula];
+    for (const step of steps) {
+        const term = document.createElement('span');
+        term.textContent = `$${step}$`;
+        formula.appendChild(term);
+    }
     main.appendChild(formula);
 
     const slots = document.createElement('div');
@@ -468,6 +486,7 @@ function renderSkeletonStep() {
         const drop = document.createElement('button');
         drop.className = 'skeleton-slot';
         drop.dataset.slot = slot.id;
+        if (slot.role) drop.classList.add(`sub-${slot.role}`);
         drop.innerHTML = `<span class="slot-label">${slot.label}</span>`;
         drop.addEventListener('click', () => placeSelectedTile(slot.id));
         drop.addEventListener('dragover', onRuleBuilderDragOver);
@@ -636,12 +655,14 @@ function renderElementsStep() {
 
         const label = document.createElement('div');
         label.className = 'elements-label';
+        if (slot.role) label.classList.add(`sub-${slot.role}`);
         label.innerHTML = `$${slot.label} = $`;
         row.appendChild(label);
 
         const drop = document.createElement('button');
         drop.className = 'skeleton-slot element-slot';
         drop.dataset.slot = slot.id;
+        if (slot.role) drop.classList.add(`sub-${slot.role}`);
         drop.innerHTML = `<span class="slot-label">?</span>`;
         drop.addEventListener('click', () => placeSelectedTile(slot.id));
         drop.addEventListener('dragover', onRuleBuilderDragOver);

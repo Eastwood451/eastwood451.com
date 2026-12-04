@@ -1449,6 +1449,8 @@ input:checked + .slider:before {
 .skeleton-formula {
     min-height: 44px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0.3em;
     align-items: center;
     justify-content: center;
     color: var(--text-muted);
@@ -1637,6 +1639,30 @@ input:checked + .slider:before {
 .element-slot {
     flex: 1;
     min-width: 100px !important;
+}
+
+/* The TeX groups and their corresponding fields share the same palette. */
+.sub-u         { --sub-color: #69d6ff; }
+.sub-du        { --sub-color: #ffbf69; }
+.sub-outer     { --sub-color: #cf96ff; }
+.sub-primitive { --sub-color: #70ebba; }
+.sub-result    { --sub-color: #ff9ec7; }
+
+:is(.sub-u, .sub-du, .sub-outer, .sub-primitive, .sub-result) {
+    color: var(--sub-color);
+}
+
+.skeleton-slot[class*="sub-"] .slot-label {
+    color: inherit;
+}
+
+.skeleton-slot[class*="sub-"]:not(.correct, .incorrect) {
+    border-color: var(--sub-color);
+    background: color-mix(in srgb, var(--sub-color) 12%, var(--bg-card));
+}
+
+.skeleton-slot[class*="sub-"]:is(:hover, .filled):not(.correct, .incorrect) {
+    background: color-mix(in srgb, var(--sub-color) 20%, var(--bg-card));
 }
 
 @media (max-width: 480px) {
