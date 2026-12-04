@@ -1791,3 +1791,23 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 1
     #stats > div { font-size: 0.85rem; gap: 2px; }
     #progress-label { font-size: 0.72rem; }
 }
+
+.rule-method-group { min-width: 0; width: 100%; }
+#rule-method {
+    max-width: 100%;
+    margin-top: 3px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+}
+.rule-method-help {
+    color: var(--text);
+    line-height: 1.65;
+    padding: 8px 12px;
+    border: 1px solid var(--bg-elevated);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+}
+.rule-method-help summary { color: var(--blue); cursor: pointer; font-weight: 700; }
+.rule-method-help ol { padding-left: 1.6em; }

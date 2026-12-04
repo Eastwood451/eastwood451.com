@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=60-per-rule">
+    <link rel="stylesheet" href="style.css?v=method-course">
     <script>
         window.MathJax = {
             tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
@@ -67,7 +67,7 @@
                 <div class="menu-card-icon">🧩</div>
                 <div class="menu-card-body">
                     <div class="menu-card-title">Regelbygger</div>
-                    <div class="menu-card-desc">V&aelig;lg et skelet og byg k&aelig;dereglen, produktreglen, kvotientreglen, potensreglen eller substitution med brikker</div>
+                    <div class="menu-card-desc">Vælg en metode, find delene, og byg løsningen med brikker.</div>
                     <div class="menu-card-toggles">
                         <div class="toggle-group">
                             <span class="toggle-label">Tilstand</span>
@@ -77,6 +77,10 @@
                                 <button class="toggle-btn active" data-filter="both">Begge</button>
                             </div>
                         </div>
+                        <label class="toggle-group rule-method-group">
+                            <span class="toggle-label">Metode</span>
+                            <select class="toggle-container" id="rule-method"></select>
+                        </label>
                     </div>
                 </div>
                 <div class="menu-card-badge" id="rule-builder-badge"></div>
@@ -174,7 +178,8 @@
     <script src="formulas.js?v=20261128-graph-layout"></script>
     <script src="app.js"></script>
     <script src="differentiation-problems.js?v=60-per-rule"></script>
-    <script src="rule-builder.js?v=60-per-rule"></script>
+    <script src="integration-problems.js?v=method-course"></script>
+    <script src="rule-builder.js?v=method-course"></script>
     <script src="hints.js"></script>
     <script src="../eastwood-home-link.js"></script>
 </body>

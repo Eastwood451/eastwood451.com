@@ -1,7 +1,9 @@
 // ===== RULE BUILDER MODE =====
 // A Dragonbox-inspired exercise: choose the right rule skeleton, then place parts.
 
-const RULE_BUILDER_PROBLEMS = [...buildDifferentiationProblems(), ...buildSubstitutionProblems()];
+const differentiationProblems = buildDifferentiationProblems();
+const integrationProblems = [...buildSubstitutionProblems(), ...buildIntegrationProblems()];
+const RULE_BUILDER_PROBLEMS = [...differentiationProblems, ...integrationProblems];
 
 function substitutionTerm(role, tex) {
     return `\\class{sub-${role}}{${tex}}`;
@@ -49,9 +51,9 @@ function buildSubstitutionProblems() {
             return {
                 label: "Integrer funktionen",
                 expression: `\\int ${integrand}\\,${substitutionTerm("du", "dx")}`,
-                prompt: "Vælg reglen, og byg substitutionen.",
+                prompt: "Hvordan skifter du til en indre variabel og dens differential?",
                 correctRule: "substitution",
-                rules: ["substitution", "chain", "product", "power"],
+                rules: ["substitution", "byParts", "division", "linearity"],
                 elements: {
                     title: "Identificer grundelementerne",
                     slots: [
@@ -81,7 +83,7 @@ function buildSubstitutionProblems() {
 
 const RULE_LABELS = {
     chain: "Kædereglen",
-    substitution: "Substitution",
+    ...Object.fromEntries(Object.entries(integrationMethods).map(([id, [name]]) => [id, name])),
     product: "Produktreglen",
     quotient: "Kvotientreglen",
     power: "Potensreglen"
@@ -108,20 +110,31 @@ function saveRuleBuilderFilter(filter) {
     } catch (e) {}
 }
 
-function getRuleBuilderProblems(filter = selectedRuleBuilderFilter) {
-    if (filter === 'integration') {
-        return RULE_BUILDER_PROBLEMS.filter(p => p.correctRule === 'substitution');
+function getRuleBuilderProblems(filter = selectedRuleBuilderFilter, method = "") {
+    const pool = filter === 'integration' ? integrationProblems :
+        filter === 'differentiation' ? differentiationProblems : RULE_BUILDER_PROBLEMS;
+    return method ? pool.filter(p => p.correctRule === method) : pool.slice();
+}
+
+function selectedRuleBuilderProblems() {
+    return getRuleBuilderProblems(selectedRuleBuilderFilter, document.getElementById('rule-method').value);
+}
+
+function updateMethodOptions() {
+    const select = document.getElementById('rule-method');
+    const previous = select.value;
+    select.replaceChildren(new Option("Bland alle metoder", ""));
+    const available = new Set(getRuleBuilderProblems().map(p => p.correctRule));
+    for (const [id, title] of Object.entries(RULE_LABELS)) {
+        if (available.has(id)) select.add(new Option(title, id));
     }
-    if (filter === 'differentiation') {
-        return RULE_BUILDER_PROBLEMS.filter(p => p.correctRule !== 'substitution');
-    }
-    return RULE_BUILDER_PROBLEMS.slice();
+    select.value = available.has(previous) ? previous : "";
 }
 
 function updateRuleBuilderBadge() {
     const badge = document.getElementById('rule-builder-badge');
     if (!badge) return;
-    const count = getRuleBuilderProblems().length;
+    const count = selectedRuleBuilderProblems().length;
     badge.textContent = count === 1 ? '1 opgave' : `${count} opgaver`;
 }
 
@@ -139,10 +152,14 @@ function initRuleBuilderMenu() {
                 if (!RULE_BUILDER_FILTERS.includes(filter)) return;
                 saveRuleBuilderFilter(filter);
                 buttons.forEach(b => b.classList.toggle('active', b === btn));
+                updateMethodOptions();
                 updateRuleBuilderBadge();
             });
         });
     }
+    updateMethodOptions();
+    document.querySelector('.rule-method-group').addEventListener('click', event => event.stopPropagation());
+    document.getElementById('rule-method').addEventListener('change', updateRuleBuilderBadge);
     updateRuleBuilderBadge();
 }
 
@@ -160,7 +177,7 @@ let ruleBuilderState = {
 
 function startRuleBuilder() {
     document.getElementById('formula-ref-btn').classList.add('hidden');
-    ruleBuilderState.problems = shuffleArray(getRuleBuilderProblems());
+    ruleBuilderState.problems = shuffleArray(selectedRuleBuilderProblems());
     ruleBuilderState.currentProblem = 0;
     ruleBuilderState.xp = 0;
     ruleBuilderState.streak = 0;
@@ -230,7 +247,7 @@ function renderRuleChoiceStep() {
 
     const ruleGrid = document.createElement('div');
     ruleGrid.className = 'rule-choice-grid';
-    problem.rules.forEach(rule => {
+    shuffleArray([...problem.rules]).forEach(rule => {
         const btn = document.createElement('button');
         btn.className = 'rule-choice-btn';
         btn.textContent = RULE_LABELS[rule] || rule;
@@ -239,6 +256,32 @@ function renderRuleChoiceStep() {
         ruleGrid.appendChild(btn);
     });
     choicesGrid.appendChild(ruleGrid);
+
+    if (integrationMethods[problem.correctRule]) {
+        const help = document.createElement('details');
+        help.className = 'rule-method-help';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Vis metoden trin for trin';
+        const title = document.createElement('strong');
+        title.textContent = RULE_LABELS[problem.correctRule];
+        const guide = document.createElement('div');
+        guide.innerHTML = problem.explanation;
+        const formula = document.createElement('div');
+        const steps = [].concat(problem.skeleton.formula);
+        formula.textContent = steps.map(step => `$${step}$`).join(' ');
+        const list = document.createElement('ol');
+        const parts = document.createElement('li');
+        parts.textContent = getSkeletonPartsEntries(problem).map(tex => `$${tex}$`).join(', ');
+        list.appendChild(parts);
+        for (const slot of problem.skeleton.slots.filter(s => !s.fixed)) {
+            const item = document.createElement('li');
+            item.textContent = `${slot.label} → $${slot.correct}$`;
+            list.appendChild(item);
+        }
+        help.append(summary, title, guide, formula, list);
+        choicesGrid.appendChild(help);
+        help.addEventListener('toggle', () => { if (help.open) typeset(help); }, { once: true });
+    }
 }
 
 function selectRuleSkeleton(btn, rule) {
@@ -470,7 +513,7 @@ function checkRuleSkeletonChoice() {
     }
 
     ruleBuilderState.streak = 0;
-    showFeedback(false, 'Ikke det skelet', `Prøv at kigge efter strukturen: er det en sammensat funktion, et produkt, en brøk eller et integral med en indre afledt?`);
+    showFeedback(false, 'Prøv igen', integrationMethods[problem.correctRule]?.[2] || 'Se på den yderste regneoperation i funktionen.');
     shakeHearts();
     continueBtn.className = 'next-incorrect';
     continueBtn.textContent = 'Prøv igen';
