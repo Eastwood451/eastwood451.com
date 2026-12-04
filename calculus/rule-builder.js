@@ -70,35 +70,7 @@ const RULE_BUILDER_PROBLEMS = [
         },
         explanation: "Produktreglen passer, fordi funktionen er et produkt af x^2 og e^x."
     },
-    {
-        label: "Integrer funktionen",
-        expression: "\\int 2x\\cos(x^2)\\,dx",
-        prompt: "Vælg reglen, og byg substitutionen.",
-        correctRule: "substitution",
-        rules: ["substitution", "chain", "product", "power"],
-        elements: {
-            title: "Identificer grundelementerne",
-            slots: [
-                { id: "u", label: "u", correct: "x^2" },
-                { id: "du", label: "du", correct: "2x\\,dx" },
-                { id: "fu", label: "f(u)", correct: "\\cos(u)" }
-            ],
-            tiles: ["x^2", "2x\\,dx", "\\cos(u)", "2x", "\\sin(x^2)", "2x\\cos(x^2)"]
-        },
-        skeleton: {
-            title: "Substitution",
-            formula: "\\int f(g(x))g'(x)\\,dx = \\int f(u)\\,du",
-            slots: [
-                { id: "u", label: "u", correct: "x^2" },
-                { id: "du", label: "du", correct: "2x\\,dx" },
-                { id: "outer", label: "f(u)", correct: "\\cos(u)" },
-                { id: "primitive", label: "\\int f(u)du", correct: "\\sin(u)+C" },
-                { id: "result", label: "RESULTAT (tilbage i x)", correct: "\\sin(x^2)+C" }
-            ],
-            tiles: ["x^2", "2x\\,dx", "\\cos(u)", "\\sin(u)+C", "\\sin(x^2)+C", "\\cos(x^2)+C"]
-        },
-        explanation: "Substitution passer, fordi den afledte af x^2 er 2x, som allerede ligger i integralet."
-    },
+    ...buildSubstitutionProblems(),
     {
         label: "Differentier funktionen",
         expression: "\\frac{d}{dx}\\left[(3x+1)^4\\right]",
@@ -168,6 +140,70 @@ const RULE_BUILDER_PROBLEMS = [
         explanation: "Kvotientreglen passer, fordi funktionen er skrevet som en brøk med tæller og nævner."
     }
 ];
+
+function buildSubstitutionProblems() {
+    // Each inner function is paired with its derivative, and each outer function with its primitive.
+    const innerFunctions = [
+        ["x^2", "2x"],
+        ["3x+1", "3"],
+        ["5x-2", "5"],
+        ["x^2+4", "2x"],
+        ["2x^2+1", "4x"],
+        ["x^3+2", "3x^2"],
+        ["x^3+x", "(3x^2+1)"],
+        ["x^4+1", "4x^3"],
+        ["\\sin(x)", "\\cos(x)"],
+        ["e^x+1", "e^x"]
+    ];
+    const outerFunctions = [
+        { f: t => `\\cos(${t})`, primitive: t => `\\sin(${t})` },
+        { f: t => `\\sin(${t})`, primitive: t => `-\\cos(${t})` },
+        { f: t => `e^{${t}}`, primitive: t => `e^{${t}}` },
+        { f: t => `\\frac{1}{${t}}`, primitive: t => `\\ln\\left|${t}\\right|` },
+        { f: t => `\\sqrt{${t}}`, primitive: t => `\\frac{2}{3}\\left(${t}\\right)^{3/2}` },
+        { f: t => `\\frac{1}{1+\\left(${t}\\right)^2}`, primitive: t => `\\arctan(${t})` }
+    ];
+
+    return innerFunctions.flatMap(([inner, derivative]) =>
+        outerFunctions.map(({ f, primitive }) => {
+            const du = `${derivative}\\,dx`;
+            const outer = f("u");
+            const composed = f(inner);
+            const integrand = `${derivative} \\cdot ${composed}`;
+            const primitiveU = `${primitive("u")}+C`;
+            const result = `${primitive(inner)}+C`;
+            return {
+                label: "Integrer funktionen",
+                expression: `\\int ${integrand}\\,dx`,
+                prompt: "Vælg reglen, og byg substitutionen.",
+                correctRule: "substitution",
+                rules: ["substitution", "chain", "product", "power"],
+                elements: {
+                    title: "Identificer grundelementerne",
+                    slots: [
+                        { id: "u", label: "u", correct: inner },
+                        { id: "du", label: "du", correct: du },
+                        { id: "fu", label: "f(u)", correct: outer }
+                    ],
+                    tiles: [inner, du, outer, derivative, composed]
+                },
+                skeleton: {
+                    title: "Substitution",
+                    formula: "\\int f(g(x))g'(x)\\,dx = \\int f(u)\\,du",
+                    slots: [
+                        { id: "u", label: "u", correct: inner },
+                        { id: "du", label: "du", correct: du },
+                        { id: "outer", label: "f(u)", correct: outer },
+                        { id: "primitive", label: "$\\int f(u)\\,du$", correct: primitiveU },
+                        { id: "result", label: "RESULTAT (tilbage i x)", correct: result }
+                    ],
+                    tiles: [inner, du, outer, primitiveU, result, `${primitive("x")}+C`]
+                },
+                explanation: `Sæt $u=${inner}$. Så er $du=${du}$, og integralet bliver $\\int ${outer}\\,du$.`
+            };
+        })
+    );
+}
 
 const RULE_LABELS = {
     chain: "Kædereglen",
