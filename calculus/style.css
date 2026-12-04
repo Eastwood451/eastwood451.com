@@ -1481,6 +1481,8 @@ input:checked + .slider:before {
 
 .skeleton-slot {
     min-width: 122px;
+    max-width: 100%;
+    overflow-x: auto;
     min-height: 58px;
     border: 2px dashed rgba(28, 176, 246, 0.45);
     border-radius: var(--radius-sm);
@@ -1528,6 +1530,9 @@ input:checked + .slider:before {
 }
 
 .math-tile {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
     min-height: 56px;
     border: 2px solid rgba(255, 255, 255, 0.08);
     border-radius: var(--radius-sm);

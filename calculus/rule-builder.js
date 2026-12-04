@@ -1,145 +1,7 @@
 // ===== RULE BUILDER MODE =====
 // A Dragonbox-inspired exercise: choose the right rule skeleton, then place parts.
 
-const RULE_BUILDER_PROBLEMS = [
-    {
-        label: "Differentier funktionen",
-        expression: "\\frac{d}{dx}\\left[\\sin(x^2)\\right]",
-        prompt: "Vælg reglen, og byg kædereglen.",
-        correctRule: "chain",
-        rules: ["chain", "product", "quotient", "substitution"],
-        elements: {
-            title: "Identificer grundelementerne",
-            slots: [
-                { id: "f_u", label: "f(u)", correct: "\\sin(u)" },
-                { id: "g_x", label: "g(x)", correct: "x^2" },
-                { id: "fprime_u", label: "f'(u)", correct: "\\cos(u)" },
-                { id: "gprime_x", label: "g'(x)", correct: "2x" }
-            ],
-            tiles: ["\\sin(u)", "x^2", "\\cos(u)", "2x", "\\cos(x^2)", "\\sin(x)"],
-            parts: [
-                { display: "u = g(x) = x^2" },
-                { display: "g'(x) = 2x" },
-                { display: "f(u) = \\sin(u)" },
-                { display: "f'(u) = \\cos(u)" }
-            ]
-        },
-        skeleton: {
-            title: "Kædereglen",
-            formula: "\\frac{d}{dx}[f(g(x))] = f'(g(x)) \\cdot g'(x)",
-            slots: [
-                { id: "outerDerivative", label: "f'(g(x))", correct: "\\cos(x^2)" },
-                { id: "times", label: "\\cdot", fixed: true },
-                { id: "innerDerivative", label: "g'(x)", correct: "2x" },
-                { id: "equals", label: "=", fixed: true },
-                { id: "result", label: "RESULTAT", correct: "2x\\cos(x^2)" }
-            ],
-            tiles: ["\\cos(x^2)", "2x", "2x\\cos(x^2)", "\\sin(x^2)", "x^2", "\\cos(x)"]
-        },
-        explanation: "Kædereglen passer, fordi \\sin(x^2) er en ydre funktion med en indre funktion x^2."
-    },
-    {
-        label: "Differentier funktionen",
-        expression: "\\frac{d}{dx}\\left[x^2 e^x\\right]",
-        prompt: "Vælg reglen, og placer faktorerne i produktreglen.",
-        correctRule: "product",
-        rules: ["product", "chain", "quotient", "power"],
-        elements: {
-            title: "Identificer grundelementerne",
-            slots: [
-                { id: "f", label: "f(x)", correct: "x^2" },
-                { id: "g", label: "g(x)", correct: "e^x" },
-                { id: "fprime", label: "f'(x)", correct: "2x" },
-                { id: "gprime", label: "g'(x)", correct: "e^x" }
-            ],
-            tiles: ["x^2", "e^x", "2x", "x^3", "e^{2x}", "2xe^x"]
-        },
-        skeleton: {
-            title: "Produktreglen",
-            formula: "(f\\cdot g)' = f'\\cdot g + f\\cdot g'",
-            slots: [
-                { id: "fprime", label: "f'", correct: "2x" },
-                { id: "g1", label: "g", correct: "e^x" },
-                { id: "plus", label: "+", fixed: true },
-                { id: "f1", label: "f", correct: "x^2" },
-                { id: "gprime", label: "g'", correct: "e^x" },
-                { id: "equals", label: "=", fixed: true },
-                { id: "result", label: "RESULTAT", correct: "2xe^x+x^2e^x" }
-            ],
-            tiles: ["2x", "e^x", "x^2", "2xe^x+x^2e^x", "2xe^x", "x^2e^x"]
-        },
-        explanation: "Produktreglen passer, fordi funktionen er et produkt af x^2 og e^x."
-    },
-    ...buildSubstitutionProblems(),
-    {
-        label: "Differentier funktionen",
-        expression: "\\frac{d}{dx}\\left[(3x+1)^4\\right]",
-        prompt: "Vælg reglen, og fyld kædereglens byggesten.",
-        correctRule: "chain",
-        rules: ["chain", "power", "product", "substitution"],
-        elements: {
-            title: "Identificer grundelementerne",
-            slots: [
-                { id: "f_u", label: "f(u)", correct: "u^4" },
-                { id: "g_x", label: "g(x)", correct: "3x+1" },
-                { id: "fprime_u", label: "f'(u)", correct: "4u^3" },
-                { id: "gprime_x", label: "g'(x)", correct: "3" }
-            ],
-            tiles: ["u^4", "3x+1", "4u^3", "3", "(3x+1)^3", "12(3x+1)^3"],
-            parts: [
-                { display: "u = g(x) = 3x+1" },
-                { display: "g'(x) = 3" },
-                { display: "f(u) = u^4" },
-                { display: "f'(u) = 4u^3" }
-            ]
-        },
-        skeleton: {
-            title: "Kædereglen med potens",
-            formula: "\\frac{d}{dx}[(g(x))^n] = n(g(x))^{n-1} \\cdot g'(x)",
-            slots: [
-                { id: "outerDerivative", label: "n(g(x))^{n-1}", correct: "4(3x+1)^3" },
-                { id: "times", label: "\\cdot", fixed: true },
-                { id: "innerDerivative", label: "g'(x)", correct: "3" },
-                { id: "equals", label: "=", fixed: true },
-                { id: "result", label: "RESULTAT", correct: "12(3x+1)^3" }
-            ],
-            tiles: ["4(3x+1)^3", "3", "12(3x+1)^3", "(3x+1)^4", "4(3x+1)^4", "3x+1"]
-        },
-        explanation: "Det er stadig kædereglen: potensen er den ydre funktion, og 3x+1 er den indre."
-    },
-    {
-        label: "Differentier funktionen",
-        expression: "\\frac{d}{dx}\\left[\\frac{x^2+1}{x}\\right]",
-        prompt: "Vælg reglen, og byg kvotientreglen.",
-        correctRule: "quotient",
-        rules: ["quotient", "product", "chain", "power"],
-        elements: {
-            title: "Identificer grundelementerne",
-            slots: [
-                { id: "f", label: "f(x)", correct: "x^2+1" },
-                { id: "g", label: "g(x)", correct: "x" },
-                { id: "fprime", label: "f'(x)", correct: "2x" },
-                { id: "gprime", label: "g'(x)", correct: "1" }
-            ],
-            tiles: ["x^2+1", "x", "2x", "1", "2x\\cdot x", "x^2"]
-        },
-        skeleton: {
-            title: "Kvotientreglen",
-            formula: "\\left(\\frac{f}{g}\\right)' = \\frac{f'g - fg'}{g^2}",
-            slots: [
-                { id: "topLeft", label: "f'g", correct: "2x\\cdot x" },
-                { id: "minus", label: "-", fixed: true },
-                { id: "topRight", label: "fg'", correct: "(x^2+1)\\cdot 1" },
-                { id: "over", label: "\\over", fixed: true },
-                { id: "bottom", label: "g^2", correct: "x^2" },
-                { id: "equals", label: "=", fixed: true },
-                { id: "result", label: "RESULTAT", correct: "\\frac{x^2-1}{x^2}" }
-            ],
-            tiles: ["2x\\cdot x", "(x^2+1)\\cdot 1", "x^2", "\\frac{x^2-1}{x^2}", "2x", "x^2+1"]
-        },
-        explanation: "Kvotientreglen passer, fordi funktionen er skrevet som en brøk med tæller og nævner."
-    }
-];
+const RULE_BUILDER_PROBLEMS = [...buildDifferentiationProblems(), ...buildSubstitutionProblems()];
 
 function substitutionTerm(role, tex) {
     return `\\class{sub-${role}}{${tex}}`;
@@ -251,9 +113,7 @@ function getRuleBuilderProblems(filter = selectedRuleBuilderFilter) {
         return RULE_BUILDER_PROBLEMS.filter(p => p.correctRule === 'substitution');
     }
     if (filter === 'differentiation') {
-        return RULE_BUILDER_PROBLEMS.filter(p =>
-            p.correctRule === 'chain' || p.correctRule === 'product' || p.correctRule === 'quotient'
-        );
+        return RULE_BUILDER_PROBLEMS.filter(p => p.correctRule !== 'substitution');
     }
     return RULE_BUILDER_PROBLEMS.slice();
 }
