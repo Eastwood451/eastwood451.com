@@ -1811,3 +1811,50 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 1
 }
 .rule-method-help summary { color: var(--blue); cursor: pointer; font-weight: 700; }
 .rule-method-help ol { padding-left: 1.6em; }
+
+/* Keep formula answers inside the visible mobile viewport. The problem
+   card uses the remaining height; answers and feedback keep their space. */
+@media (orientation: portrait), (max-width: 849px) {
+    body:has(#app:not(.hidden) #problem-graph:not(.hidden)) {
+        height: 100dvh;
+        min-height: 0;
+    }
+    #app:has(#problem-graph:not(.hidden)):not(.hidden) {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+        gap: clamp(6px, 1.2dvh, 12px);
+    }
+    #app:has(#problem-graph:not(.hidden)) #problem-card {
+        flex: 1 1 0;
+        min-height: min(180px, 30dvh);
+        gap: clamp(4px, 1dvh, 10px);
+        padding-block: clamp(8px, 1.5dvh, 16px);
+    }
+    #app:has(#problem-graph:not(.hidden)) #problem-label,
+    #app:has(#problem-graph:not(.hidden)) #problem-integral {
+        flex-shrink: 0;
+    }
+    #app:has(#problem-graph:not(.hidden)) #problem-integral {
+        min-height: 0;
+    }
+    #app:has(#problem-graph:not(.hidden)) #problem-graph {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 36dvh;
+        overflow: hidden;
+    }
+    #app:has(#problem-graph:not(.hidden)) #problem-graph canvas {
+        max-height: 100%;
+        object-fit: contain;
+    }
+    #app:has(#problem-graph:not(.hidden)) #step-section,
+    #app:has(#problem-graph:not(.hidden)) #feedback-toast,
+    #app:has(#problem-graph:not(.hidden)) #action-bar {
+        flex: 0 0 auto;
+    }
+    #app:has(#problem-graph:not(.hidden)) #action-bar:has(#continue-btn.hidden) {
+        display: none;
+    }
+}
