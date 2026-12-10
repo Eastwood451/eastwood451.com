@@ -1712,6 +1712,8 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link span { display: none; }
 body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 16px; }
 
 #app {
+    --quiz-feedback-height: clamp(90px, 13dvh, 156px);
+    --quiz-action-height: clamp(58px, 8dvh, 80px);
     flex: 1 0 auto;
     align-items: stretch;
     gap: clamp(10px, 1.8dvh, 20px);
@@ -1759,17 +1761,22 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 1
 #feedback-toast {
     margin-top: 0;
     padding: clamp(14px, 2.5vw, 24px);
-    min-height: 84px;
+    block-size: var(--quiz-feedback-height);
+    min-height: 0;
+    flex: 0 0 var(--quiz-feedback-height);
+    overflow: auto;
 }
 #feedback-text { min-width: 0; flex: 1; }
 #feedback-explanation { font-size: clamp(0.95rem, 2vw, 1.15rem); overflow-wrap: anywhere; }
 #action-bar {
     margin-top: auto;
     padding: 0;
+    block-size: var(--quiz-action-height);
+    flex: 0 0 var(--quiz-action-height);
 }
 #continue-btn {
     max-width: none;
-    min-height: clamp(58px, 8dvh, 80px);
+    min-height: var(--quiz-action-height);
     font-size: clamp(1.1rem, 2vw, 1.35rem);
 }
 
@@ -1849,12 +1856,22 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 1
         max-height: 100%;
         object-fit: contain;
     }
-    #app:has(#problem-graph:not(.hidden)) #step-section,
-    #app:has(#problem-graph:not(.hidden)) #feedback-toast,
-    #app:has(#problem-graph:not(.hidden)) #action-bar {
+    #app:has(#problem-graph:not(.hidden)) #step-section {
         flex: 0 0 auto;
     }
-    #app:has(#problem-graph:not(.hidden)) #action-bar:has(#continue-btn.hidden) {
-        display: none;
-    }
+}
+
+/* The feedback row keeps its footprint before and after the answer.
+   Long explanations scroll inside the panel, not the quiz layout. */
+#app > #feedback-toast.hidden {
+    display: flex !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Feedback changes colour only; the answer's hit target stays put. */
+#choices-grid > .choice-btn {
+    transition-property: background-color, border-color, box-shadow, color, opacity;
+    animation: none;
+    transform: none;
 }
