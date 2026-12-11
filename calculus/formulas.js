@@ -17,6 +17,8 @@ const FORMULA_TABLE = [
     { id: "sinx", fn: "\\sin(x)", deriv: "\\cos(x)", anti: "-\\cos(x) + k" },
     { id: "cosx", fn: "\\cos(x)", deriv: "-\\sin(x)", anti: "\\sin(x) + k" },
     { id: "tanx", fn: "\\tan(x)", deriv: "1 + \\tan^2(x) = \\dfrac{1}{\\cos^2(x)}", anti: "-\\ln|\\cos(x)| + k" },
+    { id: "secx", fn: "\\sec(x) = \\dfrac{1}{\\cos(x)}", deriv: "\\sec(x)\\tan(x)", anti: "\\ln|\\sec(x)+\\tan(x)| + k" },
+    { id: "cscx", fn: "\\csc(x) = \\dfrac{1}{\\sin(x)}", deriv: "-\\csc(x)\\cot(x)", anti: "\\ln|\\csc(x)-\\cot(x)| + k" },
     { id: "sincx", fn: "\\sin(c \\cdot x)", deriv: "c \\cdot \\cos(c \\cdot x)", anti: "-\\dfrac{\\cos(c \\cdot x)}{c} + k" },
     { id: "coscx", fn: "\\cos(c \\cdot x)", deriv: "-c \\cdot \\sin(c \\cdot x)", anti: "\\dfrac{\\sin(c \\cdot x)}{c} + k" },
     { id: "tancx", fn: "\\tan(c \\cdot x)", deriv: "c \\cdot (1 + \\tan^2(c \\cdot x))", anti: "-\\dfrac{\\ln|\\cos(c \\cdot x)|}{c} + k" },
@@ -24,7 +26,7 @@ const FORMULA_TABLE = [
 
 // ===== FORMULA QUIZ QUESTIONS =====
 const FORMULA_QUESTIONS = [
-    // ── DERIVATIVE QUESTIONS (19) ──────────────────────────────
+    // ── DERIVATIVE QUESTIONS (21) ──────────────────────────────
     {
         formulaId: "zero",
         label: "FIND DEN AFLEDTE",
@@ -186,6 +188,36 @@ const FORMULA_QUESTIONS = [
         wrongExplanation: "$(\\tan(x))' = 1 + \\tan^2(x)$, hvilket også kan skrives som $\\frac{1}{\\cos^2(x)}$."
     },
     {
+        "formulaId": "secx",
+        "label": "FIND DEN AFLEDTE",
+        "display": "f(x) = \\sec(x)",
+        "prompt": "Hvad er f'(x)?",
+        "correct": "\\sec(x)\\tan(x)",
+        "choices": [
+            "\\sec(x)\\tan(x)",
+            "-\\sec(x)\\tan(x)",
+            "\\sec^2(x)",
+            "-\\sin(x)"
+        ],
+        "correctExplanation": "Korrekt! Ved at differentiere $1/\\cos(x)$ får du $\\sin(x)/\\cos^2(x) = \\sec(x)\\tan(x)$.",
+        "wrongExplanation": "Ved at differentiere $1/\\cos(x)$ får du $\\sin(x)/\\cos^2(x) = \\sec(x)\\tan(x)$."
+    },
+    {
+        "formulaId": "cscx",
+        "label": "FIND DEN AFLEDTE",
+        "display": "f(x) = \\csc(x)",
+        "prompt": "Hvad er f'(x)?",
+        "correct": "-\\csc(x)\\cot(x)",
+        "choices": [
+            "-\\csc(x)\\cot(x)",
+            "\\csc(x)\\cot(x)",
+            "-\\csc^2(x)",
+            "\\cos(x)"
+        ],
+        "correctExplanation": "Korrekt! Ved at differentiere $1/\\sin(x)$ får du $-\\cos(x)/\\sin^2(x) = -\\csc(x)\\cot(x)$.",
+        "wrongExplanation": "Ved at differentiere $1/\\sin(x)$ får du $-\\cos(x)/\\sin^2(x) = -\\csc(x)\\cot(x)$."
+    },
+    {
         formulaId: "sincx",
         label: "FIND DEN AFLEDTE",
         display: "f(x) = \\sin(c \\cdot x)",
@@ -216,7 +248,7 @@ const FORMULA_QUESTIONS = [
         wrongExplanation: "Kædereglen: $(\\tan(c \\cdot x))' = c \\cdot (1 + \\tan^2(c \\cdot x))$. Den indre afledte $c$ ganges på."
     },
  
-    // ── ANTIDERIVATIVE QUESTIONS (19) ──────────────────────────
+    // ── ANTIDERIVATIVE QUESTIONS (21) ──────────────────────────
     {
         formulaId: "zero",
         label: "FIND STAMFUNKTIONEN",
@@ -376,6 +408,36 @@ const FORMULA_QUESTIONS = [
         choices: ["-\\ln|\\cos(x)| + k", "\\ln|\\cos(x)| + k", "-\\ln|\\sin(x)| + k", "\\frac{1}{\\cos^2(x)} + k"],
         correctExplanation: "Korrekt! $\\int \\tan(x)\\,dx = -\\ln|\\cos(x)| + k$.",
         wrongExplanation: "$\\int \\tan(x)\\,dx = -\\ln|\\cos(x)| + k$. Denne formel skal man huske!"
+    },
+    {
+        "formulaId": "secx",
+        "label": "FIND STAMFUNKTIONEN",
+        "display": "f(x) = \\sec(x)",
+        "prompt": "Hvad er F(x)?",
+        "correct": "\\ln|\\sec(x)+\\tan(x)| + k",
+        "choices": [
+            "\\ln|\\sec(x)+\\tan(x)| + k",
+            "\\ln|\\sec(x)-\\tan(x)| + k",
+            "\\tan(x) + k",
+            "\\ln|\\cos(x)| + k"
+        ],
+        "correctExplanation": "Korrekt! Den afledte af $\\ln|\\sec(x)+\\tan(x)|$ er $\\sec(x)$, hvor $\\cos(x)\\ne0$.",
+        "wrongExplanation": "Den afledte af $\\ln|\\sec(x)+\\tan(x)|$ er $\\sec(x)$, hvor $\\cos(x)\\ne0$."
+    },
+    {
+        "formulaId": "cscx",
+        "label": "FIND STAMFUNKTIONEN",
+        "display": "f(x) = \\csc(x)",
+        "prompt": "Hvad er F(x)?",
+        "correct": "\\ln|\\csc(x)-\\cot(x)| + k",
+        "choices": [
+            "\\ln|\\csc(x)-\\cot(x)| + k",
+            "\\ln|\\csc(x)+\\cot(x)| + k",
+            "-\\cot(x) + k",
+            "\\ln|\\sin(x)| + k"
+        ],
+        "correctExplanation": "Korrekt! Den afledte af $\\ln|\\csc(x)-\\cot(x)|$ er $\\csc(x)$, hvor $\\sin(x)\\ne0$.",
+        "wrongExplanation": "Den afledte af $\\ln|\\csc(x)-\\cot(x)|$ er $\\csc(x)$, hvor $\\sin(x)\\ne0$."
     },
     {
         formulaId: "sincx",
@@ -885,6 +947,21 @@ function getFormulaGraphModel(formulaId, consts) {
             branches.push({ f: x => Math.tan(x), xStart: -1.4, xEnd: 1.4 });
             branches.push({ f: x => Math.tan(x), xStart: 1.75, xEnd: 4 });
             break;
+        case 'secx':
+        case 'cscx': {
+            const secant = formulaId === 'secx';
+            label = secant ? 'f(x) = sec(x)' : 'f(x) = csc(x)';
+            const f = secant ? x => 1 / Math.cos(x) : x => 1 / Math.sin(x);
+            const cuts = secant ? [-Math.PI / 2, Math.PI / 2] : [-Math.PI, 0, Math.PI];
+            const points = [xMin, ...cuts, xMax];
+            const margin = 0.12;
+            for (let i = 0; i < points.length - 1; i++) {
+                branches.push({f,
+                    xStart: points[i] + (i === 0 ? 0 : margin),
+                    xEnd: points[i + 1] - (i + 1 === points.length - 1 ? 0 : margin)});
+            }
+            break;
+        }
         case 'sincx':
             label = L('f(x) = sin(c·x)', `f(x) = sin(${c}x)`);
             branches.push({ f: x => Math.sin(c * x), xStart: -4, xEnd: 4 });
