@@ -592,7 +592,9 @@ function sampleNextWeightedQuestion(activePool, prevKey) {
     // Filter to avoid immediate back-to-back repeats of the same question
     let candidates = activePool;
     if (prevKey) {
-        candidates = activePool.filter(q => getQuestionKey(q) !== prevKey);
+        candidates = activePool.filter(q => selectedFormulaFilter === 'both'
+            ? q.formulaId !== prevKey.replace(/_(deriv|anti)$/, '')
+            : getQuestionKey(q) !== prevKey);
     }
     
     // Safety fallback
@@ -684,6 +686,27 @@ function updateFormulaQueue() {
 // ===== FORMULA QUIZ ENGINE =====
 function startFormulaQuiz() {
     const pool = getEnabledFormulaQuestions();
+    const modePicker = document.getElementById('formula-view-modes');
+    modePicker.classList.remove('hidden');
+    modePicker.onclick = event => {
+        const mode = event.target.closest('button[data-filter]')?.dataset.filter;
+        if (!mode || mode === selectedFormulaFilter) return;
+        selectedFormulaFilter = mode;
+        saveFormulaMenuPrefs();
+        document.querySelectorAll('#formula-toggle-container [data-filter]').forEach(button => {
+            button.classList.toggle('active', button.dataset.filter === mode);
+        });
+        updateFormulaBadge();
+        syncFormulaViewModes();
+        overlay.classList.add('hidden');
+        const pool = getEnabledFormulaQuestions();
+        for (const q of pool) formulaState.sessionPerf[getQuestionKey(q)] ??= { streak: 0, wrongCount: 0 };
+        const active = pool.filter(q => formulaState.sessionPerf[getQuestionKey(q)].streak < 3);
+        formulaState.activeQuestion = active.find(q => q.formulaId === formulaState.activeQuestion?.formulaId)
+            ?? sampleNextWeightedQuestion(active, null);
+        loadFormulaQuestion();
+    };
+    syncFormulaViewModes();
 
     formulaState.sessionPerf = {};
     formulaState.currentConstantMap = null;
@@ -1126,6 +1149,14 @@ function drawFormulaGraph(formulaId, constantMap) {
 }
 
 // Show the indefinite integral below the original function in antiderivative drills.
+function syncFormulaViewModes() {
+    document.querySelectorAll('#formula-view-modes button').forEach(button => {
+        const active = button.dataset.filter === selectedFormulaFilter;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+}
+
 function getFormulaQuestionDisplay(q) {
     if (q.label !== "FIND STAMFUNKTIONEN") return q.display;
 
@@ -1183,8 +1214,12 @@ function loadFormulaQuestion() {
     const hintBtn = document.getElementById('hint-btn');
 
     // Set problem card
-    problemLabel.textContent = renderQ.label;
-    problemIntegral.innerHTML = `$$${getFormulaQuestionDisplay(renderQ)}$$`;
+    const related = enabledPool.filter(item => item.formulaId === q.formulaId);
+    const paired = selectedFormulaFilter === 'both' && related.length === 2;
+    problemLabel.textContent = paired ? 'FIND DEN AFLEDTE OG EN STAMFUNKTION' : renderQ.label;
+    problemIntegral.innerHTML = `$${paired ? (formulaState.currentConstantMap
+        ? replaceLaTeXVars(related[0].display, formulaState.currentConstantMap) : related[0].display)
+        : getFormulaQuestionDisplay(renderQ)}$`;
     typeset(problemIntegral);
 
     // Draw function graph so the plot and label match the shown function
@@ -1194,16 +1229,16 @@ function loadFormulaQuestion() {
     );
 
     // Set prompt
-    stepPrompt.textContent = renderQ.prompt;
+    stepPrompt.textContent = paired ? 'Skriv begge svar til samme funktion' : renderQ.prompt;
+    renderFormulaInputs(paired ? related : [q]);
 
     // Hide hint button and feedback
     hintBtn.classList.add('hidden');
     document.getElementById('hint-bubble').classList.add('hidden');
-    feedbackToast.classList.remove('visible');
-    setTimeout(() => { feedbackToast.className = 'hidden'; }, 400);
+    feedbackToast.className = 'hidden';
 
     // Build choices
-    const shuffled = [...renderQ.choices];
+    const shuffled = paired ? [] : [...renderQ.choices];
     shuffleArray(shuffled);
     choicesGrid.innerHTML = '';
     shuffled.forEach(choice => {
@@ -1216,8 +1251,8 @@ function loadFormulaQuestion() {
     });
     typeset(choicesGrid);
 
-    // Reset continue button
-    continueBtn.classList.add('hidden');
+    continueBtn.className = '';
+    continueBtn.textContent = 'Tjek';
     continueBtn.disabled = true;
 }
 
@@ -1271,7 +1306,7 @@ function onFormulaContinue() {
     if (continueBtn.disabled) return;
 
     if (formulaState.phase === 'choosing') {
-        checkFormulaAnswer();
+        checkTypedFormulaAnswers();
     } else if (formulaState.phase === 'feedback') {
         if (formulaAutoAdvanceTimeout) {
             clearTimeout(formulaAutoAdvanceTimeout);
@@ -1296,6 +1331,7 @@ function onFormulaContinue() {
 function checkFormulaAnswer() {
     const q = formulaState.activeQuestion;
     const currentQ = formulaState.currentQuestionWithConstants || q;
+    document.querySelectorAll('#formula-inputs input').forEach(input => { input.readOnly = true; });
     const isCorrect = formulaState.selectedChoice === currentQ.correct;
     const choicesGrid = document.getElementById('choices-grid');
     const continueBtn = document.getElementById('continue-btn');

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261210-stable-answers">
+    <link rel="stylesheet" href="style.css?v=20261211-typed-formulas">
     <script>
         window.MathJax = {
             tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
@@ -139,6 +139,11 @@
 
         <!-- Step Prompt -->
         <section id="step-section">
+            <div id="formula-view-modes" class="hidden" role="group" aria-label="Vælg svartyper">
+                <button type="button" class="toggle-btn" data-filter="derivatives">Afledte</button>
+                <button type="button" class="toggle-btn" data-filter="antiderivatives">Stamfunktioner</button>
+                <button type="button" class="toggle-btn" data-filter="both">Begge</button>
+            </div>
             <div id="step-header">
                 <h2 id="step-prompt"></h2>
                 <button id="hint-btn" class="hidden" title="Vis hint">💡</button>
@@ -146,6 +151,7 @@
             <div id="hint-bubble" class="hidden">
                 <div id="hint-content"></div>
             </div>
+            <div id="formula-inputs" class="hidden"></div>
             <div id="choices-grid"></div>
         </section>
 
@@ -175,8 +181,9 @@
         </div>
     </main>
 
-    <script src="formulas.js?v=20261128-graph-layout"></script>
-    <script src="app.js"></script>
+    <script src="formula-input.js?v=20261211"></script>
+    <script src="formulas.js?v=20261211-typed-formulas"></script>
+    <script src="app.js?v=20261211-typed-formulas"></script>
     <script src="differentiation-problems.js?v=60-per-rule"></script>
     <script src="integration-problems.js?v=method-course"></script>
     <script src="rule-builder.js?v=method-course"></script>

@@ -549,6 +549,10 @@ function showMenu() {
 
 function startMode(mode) {
     gameMode = mode;
+    if (mode !== 'formulas') {
+        $('formula-view-modes').classList.add('hidden');
+        $('formula-inputs').classList.add('hidden');
+    }
     document.getElementById('menu-screen').classList.add('hidden');
     document.getElementById('top-bar').classList.remove('hidden');
     document.getElementById('app').classList.remove('hidden');
