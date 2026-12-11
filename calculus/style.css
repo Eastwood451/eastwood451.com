@@ -1876,17 +1876,21 @@ body:has(#top-bar:not(.hidden)) #eastwood-home-link svg { width: 16px; height: 1
     transform: none;
 }
 
-/* Typed answers in the formula quiz; feedback never changes the form height. */
+/* Keep the choice groups fixed while feedback appears. */
 #formula-view-modes:not(.hidden) { display: flex; justify-content: flex-end; gap: .3rem; padding: 3px; border-radius: 12px; }
 #formula-view-modes button { min-height: 36px; padding: .35rem .7rem; }
 #formula-view-modes button[aria-pressed="true"] { background: var(--blue-dark); color: white; }
-#formula-inputs:not(.hidden) { display: grid; gap: .6rem; margin-bottom: .7rem; }
-.formula-answer-row { display: grid; gap: .3rem; min-width: 0; font-weight: 700; }
-.formula-answer-row input { width: 100%; min-width: 0; min-height: 42px; padding: .55rem .7rem; color: var(--text); background: var(--bg-card); border: 2px solid var(--bg-elevated); border-radius: 10px; font: inherit; }
-.formula-answer-row input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.formula-answer-row input[data-result="correct"] { border-color: var(--green); }
-.formula-answer-row input[data-result="incorrect"], .formula-answer-row input[aria-invalid="true"] { border-color: var(--red); }
-#formula-input-note { color: var(--text-muted); font-size: .82rem; min-height: 2.45em; line-height: 1.2; margin: 0; }
+#formula-paired:not(.hidden) { display: grid; gap: clamp(.55rem, 1.8dvh, 1.4rem); }
+#formula-paired section { min-width: 0; }
+#formula-paired h2 { margin: 0 0 .45rem; text-align: center; font-size: clamp(1rem, 2.15vw, 1.5rem); }
+.formula-paired-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.25vw, 14px); }
+.formula-paired-grid > .choice-btn {
+    width: 100%; min-height: clamp(48px, 7.7dvh, 90px); padding: 7px 5px;
+    font-size: clamp(.95rem, 2.25vw, 1.48rem);
+    transition-property: background-color, border-color, box-shadow, color, opacity;
+    animation: none; transform: none;
+}
+.formula-paired-grid > .choice-btn.correct { opacity: 1; }
 #choices-grid:empty { display: none; }
 @media (min-width: 850px) and (orientation: landscape) {
     #app:has(#problem-graph:not(.hidden)) #step-section:has(#formula-view-modes:not(.hidden)) { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding-top: 45px; }

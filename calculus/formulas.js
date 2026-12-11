@@ -1229,8 +1229,9 @@ function loadFormulaQuestion() {
     );
 
     // Set prompt
-    stepPrompt.textContent = paired ? 'Skriv begge svar til samme funktion' : renderQ.prompt;
-    renderFormulaInputs(paired ? related : [q]);
+    stepPrompt.textContent = paired ? '' : renderQ.prompt;
+    document.getElementById('step-header').classList.toggle('hidden', paired);
+    renderPairedChoices(paired ? related : []);
 
     // Hide hint button and feedback
     hintBtn.classList.add('hidden');
@@ -1251,9 +1252,84 @@ function loadFormulaQuestion() {
     });
     typeset(choicesGrid);
 
-    continueBtn.className = '';
-    continueBtn.textContent = 'Tjek';
+    continueBtn.className = 'hidden';
     continueBtn.disabled = true;
+}
+
+function renderPairedChoices(questions) {
+    const root = document.getElementById('formula-paired');
+    root.replaceChildren();
+    root.classList.toggle('hidden', questions.length !== 2);
+    if (questions.length !== 2) return;
+    const map = formulaState.currentConstantMap;
+    const render = value => map ? replaceLaTeXVars(value, map) : value;
+    const answers = new Map();
+    for (const q of questions) {
+        const derivative = q.label === 'FIND DEN AFLEDTE';
+        const group = document.createElement('section');
+        const heading = document.createElement('h2');
+        heading.id = derivative ? 'paired-derivative-label' : 'paired-antiderivative-label';
+        heading.textContent = derivative ? 'Afledte · Hvad er f′(x)?' : 'Stamfunktioner · Hvad er F(x)?';
+        group.setAttribute('aria-labelledby', heading.id);
+        const grid = document.createElement('div');
+        grid.className = 'formula-paired-grid';
+        group.append(heading, grid);
+        root.append(group);
+        const options = [...q.choices];
+        shuffleArray(options);
+        for (const value of options) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'choice-btn';
+            button.innerHTML = '$' + render(value) + '$';
+            button.addEventListener('click', () => {
+                if (formulaState.phase !== 'choosing' || answers.has(q)) return;
+                const correct = value === q.correct;
+                answers.set(q, correct);
+                button.classList.add('selected');
+                for (const [i, other] of [...grid.children].entries()) {
+                    if (other !== button) other.disabled = true;
+                    other.setAttribute('aria-disabled', 'true');
+                    if (options[i] === q.correct) other.classList.add('correct');
+                    if (other === button && !correct) other.classList.add('incorrect');
+                }
+                if (answers.size === questions.length) finishPairedChoices(questions, answers, render);
+            });
+            grid.append(button);
+        }
+    }
+    typeset(root);
+}
+
+function finishPairedChoices(questions, answers, render) {
+    formulaState.phase = 'feedback';
+    const allCorrect = [...answers.values()].every(Boolean);
+    const explanation = [];
+    for (const q of questions) {
+        const correct = answers.get(q);
+        const derivative = q.label === 'FIND DEN AFLEDTE';
+        updateQuestionPerformance(q.formulaId, derivative, correct);
+        const performance = formulaState.sessionPerf[getQuestionKey(q)];
+        if (correct) performance.streak = Math.min(3, performance.streak + 1);
+        else { performance.streak = 0; performance.wrongCount++; }
+        const label = derivative ? 'Afledte' : 'Stamfunktion';
+        explanation.push('<strong>' + label + ':</strong> ' + render(correct ? q.correctExplanation : q.wrongExplanation));
+    }
+    if (allCorrect) {
+        const xp = 20 + Math.min(formulaState.streak, 5) * 2;
+        formulaState.xp += xp;
+        formulaState.streak++;
+        formulaState.maxStreak = Math.max(formulaState.maxStreak, formulaState.streak);
+        showXpPop('+' + xp + ' XP');
+    } else {
+        formulaState.streak = 0;
+    }
+    showFormulaFeedback(allCorrect, allCorrect ? 'Begge er korrekte!' : 'Se de to svar', explanation.join('<br>'));
+    const action = document.getElementById('continue-btn');
+    action.className = allCorrect ? 'next-correct' : 'next-incorrect';
+    action.textContent = 'Fortsæt';
+    action.disabled = false;
+    updateFormulaStats();
 }
 
 function selectFormulaChoice(btn, value) {
@@ -1306,7 +1382,7 @@ function onFormulaContinue() {
     if (continueBtn.disabled) return;
 
     if (formulaState.phase === 'choosing') {
-        checkTypedFormulaAnswers();
+        checkFormulaAnswer();
     } else if (formulaState.phase === 'feedback') {
         if (formulaAutoAdvanceTimeout) {
             clearTimeout(formulaAutoAdvanceTimeout);
@@ -1331,7 +1407,6 @@ function onFormulaContinue() {
 function checkFormulaAnswer() {
     const q = formulaState.activeQuestion;
     const currentQ = formulaState.currentQuestionWithConstants || q;
-    document.querySelectorAll('#formula-inputs input').forEach(input => { input.readOnly = true; });
     const isCorrect = formulaState.selectedChoice === currentQ.correct;
     const choicesGrid = document.getElementById('choices-grid');
     const continueBtn = document.getElementById('continue-btn');

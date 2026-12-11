@@ -551,7 +551,8 @@ function startMode(mode) {
     gameMode = mode;
     if (mode !== 'formulas') {
         $('formula-view-modes').classList.add('hidden');
-        $('formula-inputs').classList.add('hidden');
+        $('formula-paired').classList.add('hidden');
+        $('step-header').classList.remove('hidden');
     }
     document.getElementById('menu-screen').classList.add('hidden');
     document.getElementById('top-bar').classList.remove('hidden');
