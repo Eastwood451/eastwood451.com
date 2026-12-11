@@ -1217,9 +1217,9 @@ function loadFormulaQuestion() {
     const related = enabledPool.filter(item => item.formulaId === q.formulaId);
     const paired = selectedFormulaFilter === 'both' && related.length === 2;
     problemLabel.textContent = paired ? 'FIND DEN AFLEDTE OG EN STAMFUNKTION' : renderQ.label;
-    problemIntegral.innerHTML = `$${paired ? (formulaState.currentConstantMap
+    problemIntegral.innerHTML = `$$${paired ? (formulaState.currentConstantMap
         ? replaceLaTeXVars(related[0].display, formulaState.currentConstantMap) : related[0].display)
-        : getFormulaQuestionDisplay(renderQ)}$`;
+        : getFormulaQuestionDisplay(renderQ)}$$`;
     typeset(problemIntegral);
 
     // Draw function graph so the plot and label match the shown function
